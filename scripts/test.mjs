@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import {launch,openStudio} from './browser.mjs';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,mkdtempSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+mkdirSync('.test',{recursive:true});
+const root=mkdtempSync('.test/studio-');
+const browser=await launch();
+const image=async (page,w,h,color,cut=false)=>Buffer.from(await page.evaluate(([w,h,color,cut])=>{
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,cut?w/2:w,h);
+  return c.toDataURL().split(',')[1];
+},[w,h,color,cut]),'base64');
+async function pixel(page,x,y){
+  return page.evaluate(([x,y])=>{
+    const {canvas}=studio;
+    const tmp=document.createElement('canvas');tmp.width=canvas.width;tmp.height=canvas.height;
+    const g=tmp.getContext('2d');g.drawImage(canvas,0,0);
+    return Array.from(g.getImageData(x,y,1,1).data);
+  },[x,y]);
+}
+try{
+  for(const [name,i] of [['apple',195],['sparkler',40],['photo',60],['bloom',22],['meteor',32]]){
+    const s=await openStudio(browser,'examples/'+name);
+    const a=await s.frame(i);
+    assert.equal(a.equals(await s.frame(i+9)),false,name+' frozen');
+    assert.ok(a.equals(await s.frame(i)),name+' time seek mismatch');
+    if(name==='apple')assert.deepEqual([s.width,s.height,s.total,s.fps],[1242,1660,900,60]);
+    if(name==='sparkler'){
+      const canvas=s.page.locator('canvas');
+      await canvas.click({position:{x:80,y:100}});
+      assert.ok(+await s.page.inputValue('#x')<.25);
+      await s.page.getByText('Sakura',{exact:true}).click();
+      assert.equal(await s.page.inputValue('#coral'),'#ff7ea0');
+      await s.page.click('#resetAll');
+      assert.ok(a.equals(await s.frame(i)));
+    }
+    if(name==='photo'){
+      const photo=join(root,'background.png'),front=join(root,'front.png');
+      writeFileSync(photo,await image(s.page,120,160,'#123456'));
+      writeFileSync(front,await image(s.page,120,160,'#ee3388',true));
+      await s.page.locator('input[type=file]').setInputFiles(photo);
+      await s.page.getByText(/仅本次预览/).waitFor();
+      assert.ok(!a.equals(await s.frame(i)));
+      const project=join(root,'photo');
+      execFileSync(process.execPath,['scripts/create.mjs','photo',project,'--photo',photo,'--front',front]);
+      const combined=await openStudio(browser,project);
+      await combined.frame(32);
+      assert.ok((await pixel(combined.page,452,604))[0]>210);
+      assert.ok((await pixel(combined.page,1070,1420))[0]<30);
+      await combined.page.close();
+      const layer=await openStudio(browser,project,true);
+      await layer.frame(32);
+      assert.equal((await pixel(layer.page,452,604))[3],0);
+      assert.equal((await pixel(layer.page,1070,1420))[3],0);
+      await layer.page.close();
+    }
+    await s.page.close();
+    console.log(name,'ok');
+  }
+  const alpha=await openStudio(browser,'examples/sparkler',true);
+  await alpha.frame(0);
+  assert.equal((await pixel(alpha.page,410,480))[3],0);
+  await alpha.frame(30);
+  assert.ok((await pixel(alpha.page,413,484))[3]>180);
+  assert.equal((await pixel(alpha.page,2,2))[3],0);
+  console.log('alpha ok');
+}finally{await browser.close()}

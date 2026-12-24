@@ -1,0 +1,59 @@
+# 寄梦处 · Ji Meng Chu
+
+把一点烟花放在苹果的梗洼、丝带上方，或某张照片里。给 AI Agent 一句创意，得到一份能逐帧修改的动画。
+
+<p>
+  <img src="gallery/apple.jpg" alt="平安果曲面烟花" width="32%">
+  <img src="gallery/sparkler.jpg" alt="海湾烟花棒" width="32%">
+  <img src="gallery/bloom.jpg" alt="错时绽放" width="32%">
+</p>
+
+## 先看效果
+
+下载整个仓库，在本地用 Chrome 或 Edge 打开任意示例的 index.html。无需启动服务器。浏览器需支持 WebGL 2。空格播放，方向键逐帧，Home 从头播放。右侧可改运动、画风和烟花，双击滑轨重置单项。
+
+| 作品 | 本地入口 | 可以试试 |
+| --- | --- | --- |
+| 平安果 | [apple](examples/apple/index.html) | 点「01 抛入」，看相机推近后，光束沿果皮流向背面 |
+| 海湾烟花棒 | [sparkler](examples/sparkler/index.html) | 拖动花心，看它和棒尖一起移动，试试 Sakura 色板 |
+| 照片烟花 | [photo](examples/photo/index.html) | 选一张照片替换海湾，点击照片设置发射点 |
+| 双点绽放 | [bloom](examples/bloom/index.html) | 调整点火时刻、周期、方向与发散角 |
+| 粉色流星 | [meteor](examples/meteor/index.html) | 自定义主体沿弧线飞行，把尾焰换成月光色 |
+
+## 交给 Agent
+
+仓库根目录就是一个完整的 Skill。克隆或解压到名为 `ji-meng-chu` 的文件夹，保留所有子目录。支持本地 Skill 的 Agent 可按其加载方式安装整个文件夹。例如 Codex 可放在用户的 `~/.codex/skills/ji-meng-chu/` 下。其他能读取文件并运行 Node.js 的 Agent 可直接指定 [SKILL.md](SKILL.md) 的本地路径，无需自动发现。
+
+> 请用 $ji-meng-chu，让金色烟花从照片里花束的中央绽放，别遮住手指。给我 6 秒竖版 MP4 和可以继续改颜色的网页。
+
+> 阅读这个目录里的 SKILL.md，做一颗横穿夜空的流星，沿途留下粉色星芒。带一点纸纹，给我一个透明的烟花图层。
+
+## 自己动手
+
+在仓库根目录用 Node.js 20+ 创建一个新目录。下列命令任选一条，第二条需要替换实际照片路径。
+
+```sh
+node scripts/create.mjs sparkler ./my-sparkler
+node scripts/create.mjs photo ./my-photo --photo "./flower.jpg"
+```
+
+打开新目录里的 index.html。修改 config.js 后刷新。网页手调会保存在当前浏览器中，点「重置」回到文件版本。「复制配置」可将手调值写回配置，粘贴时保留自己添加的 window.artwork 函数。网页选图仅当前页面有效。通过 --photo 导入的照片保存在作品的 media.js 内，分享作品时留意原图隐私。
+
+网页可以直接下载 PNG 或序列 ZIP。要自动导出视频，准备好 Chrome 或 Edge 和 FFmpeg，在仓库根目录执行以下命令。
+
+```sh
+npm ci
+node scripts/render.mjs ./my-sparkler --preset original
+```
+
+输出 ./my-sparkler/original.mp4。其他预设包含静帧、PNG 序列、预览 MP4、ProRes 4444，以及平面烟花透明 MOV。用 [渲染说明](references/render.md) 查看选项。覆盖同名文件会被拒绝。
+
+## 如何扩展
+
+- [创作参考](references/art.md) 包含色板、纸纹、照片裁切、轨迹、自定义绘图和曲面说明。
+- src/bloom.js 负责平面发射源与配色。src/harbor.js 绘制海湾和烟花棒。
+- src/scene.js、fireworks.js、glints.js 和 flyby.js 负责苹果曲面、星芒与迎面飞行。
+- src/canvas.js 和 paint.js 在两个场景共用同一套纸纹与柔光处理。
+- 修改源码后执行 `npm run build`，然后 `npm test`。运行 `node scripts/gallery.mjs` 可重绘画廊。已经创建的作品保留当时的 studio.js 版本。
+
+本仓库附带预编译的 Three.js 与 fflate，相关声明见 [THIRD-PARTY.txt](THIRD-PARTY.txt)。FFmpeg、浏览器和用户照片不随包分发。

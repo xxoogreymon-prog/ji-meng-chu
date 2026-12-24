@@ -1,0 +1,4 @@
+interface:
+  display_name: "寄梦处"
+  short_description: "用纸纹、柔光与彩色星芒创作烟花动画，结合照片和物体并导出视频"
+  default_prompt: "使用 $ji-meng-chu 为我创作一段带有纸纹和柔光的烟花动画，提供可编辑预览和视频。"

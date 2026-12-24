@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.11",
+    "fflate": "^0.8.2",
+    "playwright-core": "^1.56.1",
+    "three": "^0.180.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "render": "node scripts/render.mjs"
+  },
+  "type": "module",
+  "name": "ji-meng-chu",
+  "private": true
+}

@@ -1,0 +1,68 @@
+# 创作参考
+
+## 视觉层次
+
+主色带要有宽窄、笔锋和衰减。四角星给出停顿，短线和碎点衬出速度，空心圈偶尔出现。大面积全白时先降 fireLight 或 density，保留一两颗清楚的亮星。给近景留出横向摆动的余量。竖构图把主花心放在上半部，底部留给手柄、倒影或文字。参考 [烟花棒](../gallery/sparkler.jpg)、[双点绽放](../gallery/bloom.jpg) 和 [平安果](../gallery/apple.jpg)。
+
+## 平面场景
+
+从 examples 中的 config.js 起步。单位为秒，坐标原点在左上角，向右和向下为正。支持下列字段。
+
+| 参数 | 用法 |
+| --- | --- |
+| width / height / fps / duration / seed | 像素、正整数帧率、秒数和整数随机种子。竖屏可用 1080 × 1920 |
+| style | dream-paper 使用原版颗粒和纸纹。soft-glow 柔和干净。photo-blend 降低全局柔光，避免抹去照片细节 |
+| grain / fiber / glow / grainSize | 覆盖画布预设。前三项通常 0–1.5，粒径 1–5 像素。照片完全不做全局处理时将前三项设为 0 |
+| palette | Candy Dream 是奶黄、湖蓝、珊瑚、藤紫。Moonlight 偏冷，Champagne 偏金，Sakura 偏粉，Aurora 偏薄荷蓝 |
+| sun / aqua / coral / violet | 依次覆盖四个槽位，用 #rrggbb。主笔触抽取比例约 29%、22%、25%、24%，中心与星芒额外偏向 sun 和奶白 |
+| background | 指定纯色替换海湾。删除该字段恢复海湾，sky 和 dusk 控制天顶和远空。照片优先于纯色 |
+| x / y | 0–1，相对画幅宽高。sway 为摇摆强度，静物设 0 |
+| radius / density / fireLight | 半径按短边比例计，常用 .2–.45。密度 0–3，强度 0–2 |
+| mode / ignite / life | radial 持续发射，burst 周期绽放。ignite 为起始秒，life 为最长飞行秒数 |
+| period | burst 的重复间隔，至少 .3 秒。单次绽放设为片长以上 |
+| angle / spread / gravity | 正右 0°，向上 -90°。发散角 360° 为整圆，90° 可做喷泉。gravity 为末端相对半径的下坠量 |
+| ribbonWidth / glintSize | 色带宽度与星芒尺寸倍率 |
+| extra | 额外发射源数组，继承主参数并可逐项覆盖，如 [{x:.73,y:.6,ignite:1.3,density:.34,sun:'#ffcbd0'}] |
+
+复制配置后，展开的颜色、颗粒、纸纹和柔光会优先于 palette 和 style。想切换整套预设可以点击网页按钮，或删掉对应展开字段。
+
+### 跟随自定义物体
+
+track 为按秒升序的 [时间, x 偏移, y 偏移]，在关键点之间线性插值。偏移是相对 x、y 的画幅比例，端点外保持不变。飞出的粒子保留发射时的位置。以下示例可直接替换 bloom 作品的 config.js，让一颗流星带着向左喷出的尾焰飞过夜空。
+
+```js
+window.DREAM = {
+  scene:'bloom', background:'#171837', palette:'Moonlight', style:'dream-paper',
+  width:1080, height:1080, duration:5, fps:30, seed:92,
+  x:.22, y:.58, track:[[0,0,0],[2,.28,-.21],[5,.59,-.14]],
+  angle:165, spread:60, radius:.22, density:.65, life:.85, gravity:.1
+};
+window.artwork = {
+  front(g,t,c,w,h,[x,y]) {
+    g.save();
+    g.translate(x,y);
+    g.rotate(t*.35);
+    g.fillStyle='#fff8cb';
+    g.beginPath();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5, r=i%2?17:42;
+      g.lineTo(r*Math.sin(a),-r*Math.cos(a));
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+};
+```
+
+behind 在烟花之前绘制，front 在烟花之后绘制。g 是 Canvas 2D 上下文，短边为 1000 单位，w、h 是同一单位下的画幅尺寸，末项是主发射源的实时坐标。使用给定的 t，避免 Math.random() 和依赖上一帧的状态。window.artwork 写在 window.DREAM 之后，粘贴手调配置时保留这段函数。
+
+### 照片合成
+
+先匹配照片长宽比。图像按 cover 居中裁切，设原图宽高为 W,H，画布为 w,h，缩放 k=max(w/W,h/H)，则原图横坐标 X 对应 x=.5+(X-W/2)*k/w，纵向同理。前景使用与原照片完全对齐的透明 PNG，保留需要遮挡的主体，其余区域透明。没有前景图时可用 front 绘制。选择文件替换图片只影响当前页面，同时解除旧前景遮挡。命令行版用 create 的 --photo 和 --front 固化素材。网页不上传图片。
+
+## 曲面
+
+apple 使用独立的正交相机、果皮材质、弧长采样、前景飞行和入场星芒。调 rays（10–112）、flowTime（1.2–3.1 秒）、interval（.8–2.4 秒）、ribbonWidth、glintRate、dashRate、dotRate、flyRate。点火独立于推镜。focusX/Y 为从中心算起的像素偏移，向上为正。苹果原版按 1242 × 1660 构图，改尺寸需重新检查主体大小和镜头位置。
+
+如需新曲面，复制一份引擎源码再开发。src/scene.js 的 profile 输出三维点，网格列从发射极沿表面指向另一极，measurePaths 按弧长建立 pathProgress，glints.js 依赖相同的规则网格。保持 UV 接缝连续，并同步替换主体材质、遮挡模板、相机焦点和果柄相关逻辑。通用平面发射器没有任意模型自动贴合功能。
