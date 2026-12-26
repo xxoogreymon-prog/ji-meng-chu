@@ -65,5 +65,33 @@ try{
   await alpha.frame(30);
   assert.ok((await pixel(alpha.page,413,484))[3]>180);
   assert.equal((await pixel(alpha.page,2,2))[3],0);
+  const coverage=await alpha.page.evaluate(()=>{
+    const {canvas,draw}=studio;
+    const tmp=document.createElement('canvas');
+    tmp.width=canvas.width;tmp.height=canvas.height;
+    const g=tmp.getContext('2d',{willReadFrequently:true});
+    function sample(ink,light){
+      for(const [id,value] of Object.entries({inkLight:ink,fireLight:light})){
+        const input=document.getElementById(id);
+        input.value=value;input.dispatchEvent(new Event('input'));
+      }
+      draw(30);
+      g.clearRect(0,0,tmp.width,tmp.height);
+      g.drawImage(canvas,0,0);
+      return g.getImageData(0,0,tmp.width,tmp.height).data;
+    }
+    const normal=sample(1,1),dim=sample(.45,1),unlit=sample(1,0);
+    let changed=0,darker=0,solid=0,halo=0;
+    for(let i=3;i<normal.length;i+=4){
+      if(normal[i]!==dim[i])changed++;
+      if(normal[i]>160&&normal[i-3]>dim[i-3]+30)darker++;
+      if(unlit[i]>160)solid++;
+      if(normal[i]>unlit[i]+10)halo++;
+    }
+    return {changed,darker,solid,halo};
+  });
+  console.log('Light controls',coverage);
+  assert.equal(coverage.changed,0,'Dimming pigments must preserve every alpha value');
+  assert.ok(coverage.darker>500&&coverage.solid>500&&coverage.halo>500);
   console.log('alpha ok');
 }finally{await browser.close()}

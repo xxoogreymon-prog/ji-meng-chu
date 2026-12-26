@@ -117,7 +117,7 @@ void main(){
   float x=abs(v.x);
   float core=1.-smoothstep(.045,.26,x);
   float mist=exp(-5.*x*x);
-  vec3 c=mix(vec3(1.,.83,.45),vec3(1.,.995,.925),.22+.78*core);
+  vec3 c=mix(vec3(1.,.83,.45),vec3(1.,.995,.925),.22+.78*core)*col;
   float a=.76*core+.48*mist;
   if(v.z>0.){
     // 短线有圆头和轻微的笔锋，不共用长线的渐隐尾迹。
@@ -221,9 +221,9 @@ export function makeGlints(parent,geometry){
       const size=round?(hollow?.030:.014)*c.dotSize:.098*c.glintSize;
       const rgb=round?color(e.tone):e.tone<.43?[1,.956,.65]:[1,1,.968];
       layer.anchor.setXYZ(count,a.x,a.y,a.z);
-      layer.tint.setXYZ(count,...rgb);
+      layer.tint.setXYZ(count,...rgb.map(v=>v*c.inkLight));
       layer.params.setXY(count,size*e.size*pulse*(.48+.52*opacity),.09*Math.sin(e.phase));
-      layer.alpha.setX(count,opacity*c.fireLight*(hollow?-1:1));
+      layer.alpha.setX(count,opacity*(hollow?-1:1));
       count++;
     }
     commitSprites(layer,count);
@@ -238,14 +238,14 @@ export function makeGlints(parent,geometry){
       const span=short?(.014+.026*e.kind)*c.dashLength:c.glintTail/c.flowTime;
       if(!span||head>=1+span)continue;
       const start=Math.min(1,head),end=Math.max(0,head-span);
-      const rgb=color(e.tone);
+      const rgb=(short?color(e.tone):[1,1,1]).map(v=>v*c.inkLight);
       for(let j=0;j<=steps;j++){
         const p=start+(end-start)*j/steps;
         sample(e.u,p,a,n,side);
         const f=T.MathUtils.clamp((head-p)/span,0,1);
         const cap=Math.sqrt(Math.max(0,1-(Math.max(0,Math.abs(2*f-1)-.76)/.24)**2));
         const width=e.size*(short?.0046*(1-.34*f)*cap:.017*c.glintSize*(1-.76*f));
-        const brightness=visibility(p)*c.fireLight*(short?.96:1-f);
+        const brightness=visibility(p)*(short?.96:1-f);
         const k=2*(count*(steps+1)+j);
         position.setXYZ(k,a.x-width*side.x,a.y-width*side.y,a.z-width*side.z);
         position.setXYZ(k+1,a.x+width*side.x,a.y+width*side.y,a.z+width*side.z);

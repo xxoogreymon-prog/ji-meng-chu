@@ -146,7 +146,7 @@ export function makeScene(canvas,config){
   camera.position.z=2200;
   const table=launchTable();
   U.launches={value:new T.DataTexture(table.data,MAX_RAYS,HISTORY,T.RGFormat,T.FloatType)};
-  const fireKeys=['ignite','rays','ribbonWidth','fireLight'];
+  const fireKeys=['ignite','rays','ribbonWidth','fireLight','inkLight'];
   for(const key of fireKeys)U[key]={value:config[key]};
   const colors=['mint','jade','peach','blush','ice','sun','aqua','coral','violet'];
   for(const key of colors)U[key]={value:new T.Color()};

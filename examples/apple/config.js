@@ -24,7 +24,7 @@ window.DREAM = {
   "flySize": 0.6,
   "flyTrail": 0.95,
   "flyStars": 0.32,
-  "flyLight": 0.81,
+  "flyLight": 1,
   "glintRate": 32,
   "glintSize": 1.55,
   "glintTail": 0.24,

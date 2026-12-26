@@ -2,7 +2,7 @@ import {HISTORY} from './launches.mjs';
 // 每束烟花沿固定的经线流动，用归一化的果面弧长控制进度。
 // 以时间求解烟花头部和尾迹，任意次序渲染同一帧的效果相同。
 export const fireUniforms=`
-uniform float ignite,rays,ribbonWidth,fireLight;
+uniform float ignite,rays,ribbonWidth,fireLight,inkLight;
 uniform vec3 sun,aqua,coral,violet;
 `;
 export const fireShader=`
@@ -18,7 +18,7 @@ vec3 sparkColor(float id){
 
 vec3 bloomOnSkin(vec3 base,vec2 uv,vec3 pos,float graininess){
   float age=t-ignite;
-  if(age<-.36 || fireLight<=0.)return base;
+  if(age<-.36)return base;
   float p=1.-uv.y;
   float r=length(pos.xz);
   float pulse=.38;
@@ -59,7 +59,7 @@ vec3 bloomOnSkin(vec3 base,vec2 uv,vec3 pos,float graininess){
       vec4 b=texture2D(paper,(vec2(id,entry.y)+vec2(218.5,34.5))/512.);
       float trail=.32+.21*a.w;
       float fade=(1.-smoothstep(.075,trail,max(lag,0.)))*smoothstep(-.009,.005,lag);
-      float arc=tipMask*power*smoothstep(.0,.035,lead);
+      float arc=tipMask*alive*smoothstep(.0,.035,lead);
       float life=arc*fade;
       float taper=.36+.64*sqrt(fade);
       float width=(.029+.076*b.x)*ribbonWidth*taper;
@@ -93,17 +93,18 @@ vec3 bloomOnSkin(vec3 base,vec2 uv,vec3 pos,float graininess){
     }
   }
   // 累积透明度，按颜料覆盖量混色，交界处不因遍历顺序发生跳色。
-  c=mix(c,washSum/max(washWeight,.00001),1.-washClear);
-  c=mix(c,inkSum/max(inkWeight,.00001),1.-inkClear);
-  c=mix(c,ivory,1.-whiteClear)+glowSum;
+  c=mix(c,washSum*inkLight/max(washWeight,.00001),1.-washClear);
+  c=mix(c,inkSum*inkLight/max(inkWeight,.00001),1.-inkClear);
+  c=mix(c,ivory*inkLight,1.-whiteClear);
   // 果皮上的金色花粉随波前亮起，不随镜头滑移。
   vec2 cell=uv*vec2(202.,116.);
   vec4 bits=texture2D(paper,(floor(cell)+.5)/512.);
   vec2 delta=(fract(cell)-.19-bits.xy*.62)*vec2(max(.25,r),.84);
   float dotMask=1.-smoothstep(.012,.058+.139*bits.w,length(delta));
   float speck=dotMask*step(.65,bits.z)*(.6+.4*sin(t*14.+bits.x*52.));
-  c=mix(c,mix(sun,ivory,bits.w),clamp(speck*(dust*2.94+warmth*power)*tipMask,0.,1.));
-  c=mix(c,mix(sun,ivory,.21+pulse*.26),clamp(warmth*power*(.54+.19*pulse),0.,.92));
-  return c+vec3(1.,.78,.47)*(radiance+.021*power*warmth);
+  c=mix(c,mix(sun,ivory,bits.w)*inkLight,clamp(speck*(dust*2.94+warmth*alive)*tipMask,0.,1.));
+  c=mix(c,mix(sun,ivory,.21+pulse*.26),clamp(warmth*power*(.39+.15*pulse),0.,.72));
+  vec3 light=fireLight*(glowSum+vec3(1.,.78,.47)*(radiance+.021*alive*warmth));
+  return c+max(vec3(0.),1.-c)*(1.-exp(-2.*light));
 }
 `;

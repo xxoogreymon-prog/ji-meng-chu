@@ -31,6 +31,7 @@ void main(){
 }`;
 
 const fragmentShader=`
+uniform float flyLight,inkLight,fireLight;
 varying vec2 v;
 varying vec4 color;
 varying float star,blur;
@@ -40,16 +41,16 @@ void main(){
   float a;
   if(star>.5){
     float glow=exp(-dot(v,v)*7.);
-    a=fourPoint(v,.048*blur)+.23*glow;
+    a=fourPoint(v,.048*blur)+.23*glow*fireLight;
     ink=mix(ink,vec3(1.,1.,.97),.8*glow);
   }else{
     float f=(v.y+1.)*.5;
     float core=1.-smoothstep(.09,.32+.22*blur,abs(v.x));
     float mist=exp(-5.*v.x*v.x);
-    a=(.85*core+.54*mist)*pow(f,.85)*(1.-smoothstep(.965,1.,f));
+    a=(.85*core+.54*mist*fireLight)*pow(f,.85)*(1.-smoothstep(.965,1.,f));
     ink=mix(ink,vec3(1.,1.,.95),core*(.33+.59*f));
   }
-  gl_FragColor=vec4(ink,clamp(a*color.a,0.,1.));
+  gl_FragColor=vec4(ink*inkLight*flyLight,clamp(a*color.a,0.,1.));
 }`;
 
 function plan(c){
@@ -82,7 +83,8 @@ export function makeFlyby(camera,apple){
   };
   const head=attr('head',3),tail=attr('tail',3),tint=attr('tint',3),style=attr('style',4);
   const sourceZ={value:-2200};
-  const mat=new T.ShaderMaterial({uniforms:{sourceZ},vertexShader,fragmentShader,transparent:true,depthWrite:false});
+  const uniforms={sourceZ,flyLight:{value:1},inkLight:{value:1},fireLight:{value:1}};
+  const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false});
   const mesh=new T.Mesh(geo,mat);
   mesh.frustumCulled=false;
   mesh.renderOrder=8;
@@ -90,8 +92,9 @@ export function makeFlyby(camera,apple){
   const origin=new T.Vector3(),active=[];
   let key,events;
   return (t,c)=>{
-    mesh.visible=t>c.ignite && c.flyRate>0 && c.flyLight*c.fireLight>0;
+    mesh.visible=t>c.ignite && c.flyRate>0;
     if(!mesh.visible)return;
+    for(const key of ['flyLight','inkLight','fireLight'])uniforms[key].value=c[key];
     const next=[c.seed,c.ignite,c.duration,c.flyRate].join('/');
     if(key!==next){events=plan(c);key=next}
     apple.localToWorld(origin.set(0,.592,0)).applyMatrix4(camera.matrixWorldInverse);
@@ -118,7 +121,7 @@ export function makeFlyby(camera,apple){
       point(tail,i,e,Math.max(0,p-e.span*c.flyTrail));
       const size=e.size*(1+(c.flySize-1)*p)/(1-.92*p);
       const alpha=T.MathUtils.smoothstep(p,.1,.43)*(1-T.MathUtils.smoothstep(p,.85,1));
-      style.setXYZW(i,star?(36+52*p*p)*size:0,(star?7:12)*size,e.tilt*(.32+.56*p),alpha*c.flyLight*c.fireLight);
+      style.setXYZW(i,star?(36+52*p*p)*size:0,(star?7:12)*size,e.tilt*(.32+.56*p),alpha);
       const rgb=e.tone<.42?[1,1,.95]:e.tone<.72?[1,.91,.48]:e.tone<.88?[.52,.95,1]:[1,.63,.82];
       tint.setXYZ(i,...rgb);
     });

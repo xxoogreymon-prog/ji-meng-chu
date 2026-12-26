@@ -141,6 +141,9 @@ function sliders(tab,title,items){
     num.onchange=()=>{input.value=num.value||c[key];input.oninput()};
   }
 }
+sliders('fire','烟花明暗',[
+  ['inkLight','本体亮度',.35,1.25,.01,'×'],['fireLight','发光强度',0,2,.01,'×']
+]);
 if(apple){
 sliders('motion','抛入轨迹',[
   ['rise','上升时间',.4,2.5,.01,'s'],['hold','推镜延迟',0,1,.01,'s'],
@@ -174,7 +177,7 @@ sliders('fire','镜头运动',[
 sliders('fire','迎面烟花',[
   ['flyRate','每秒发射',0,48,1,'束'],['flyTime','飞行时长',.5,2.4,.05,'s'],
   ['flySize','近景大小',.3,2.5,.05,'×'],['flyTrail','光尾长度',.2,2,.05,'×'],
-  ['flyStars','星芒占比',0,1,.01,''],['flyLight','前景亮度',0,1.5,.01,'×']
+  ['flyStars','星芒占比',0,1,.01,''],['flyLight','前景亮度',.35,1.5,.01,'×']
 ]);
 sliders('fire','流动星芒',[
   ['glintRate','每秒星芒',0,32,1,'颗'],['glintSize','星芒大小',.35,1.8,.05,'×'],
@@ -190,7 +193,7 @@ sliders('fire','圆点与圆圈',[
 sliders('fire','果皮烟花',[
   ['ignite','点火时刻',.8,9,.01,'s'],['interval','单线间隔',.8,2.4,.01,'s'],
   ['flowTime','流动时长',1.2,3.1,.05,'s'],['rays','轨迹数量',10,MAX_RAYS,1,'条'],
-  ['ribbonWidth','色带宽度',.4,5,.01,'×'],['fireLight','烟花强度',0,1.5,.01,'×']
+  ['ribbonWidth','色带宽度',.4,5,.01,'×']
 ]);
 // 拖动已到位的特写，屏幕位移换算成输出像素，Y 轴向上。
 let drag=null;
@@ -220,7 +223,7 @@ canvas.onlostpointercapture=()=>{drag=null};
   sliders('fire','发射源',[
     ['x','左右位置',0,1,.001,''],['y','上下位置',0,1,.001,''],
     ['radius','半径',.02,1.3,.01,'×'],['density','密度',0,3,.01,'×'],
-    ['fireLight','亮度',0,2,.01,'×'],['ribbonWidth','色带宽度',.1,4,.01,'×'],['glintSize','星芒大小',.1,3,.01,'×']
+    ['ribbonWidth','色带宽度',.1,4,.01,'×'],['glintSize','星芒大小',.1,3,.01,'×']
   ]);
   sliders('motion','流动与节奏',[
     ['ignite','点火时刻',0,c.duration,.01,'s'],['life','流动时长',.2,5,.01,'s'],

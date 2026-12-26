@@ -20,6 +20,8 @@
 | 双点绽放 | [bloom](examples/bloom/index.html) | 调整点火时刻、周期、方向与发散角 |
 | 粉色流星 | [meteor](examples/meteor/index.html) | 自定义主体沿弧线飞行，把尾焰换成月光色 |
 
+「烟花」里的「发光强度」单独调节烟花周围的光晕，调到零也能看见彩色笔触。「本体亮度」改变笔触颜色的明暗，保持原来的不透明度。若使用早期配置，原来的 fireLight 现在控制发光强度。
+
 ## 交给 Agent
 
 仓库根目录就是一个完整的 Skill。克隆或解压到名为 `ji-meng-chu` 的文件夹，保留所有子目录。支持本地 Skill 的 Agent 可按其加载方式安装整个文件夹。例如 Codex 可放在用户的 `~/.codex/skills/ji-meng-chu/` 下。其他能读取文件并运行 Node.js 的 Agent 可直接指定 [SKILL.md](SKILL.md) 的本地路径，无需自动发现。

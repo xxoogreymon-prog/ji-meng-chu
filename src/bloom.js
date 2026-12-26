@@ -16,10 +16,10 @@ export function tones(name){
   return {sun,aqua,coral,violet};
 }
 export function defaults(c){
-  if(c.scene==='apple')return c;
+  if(c.scene==='apple')return {inkLight:1,...c};
   return {width:1080,height:1440,duration:6,fps:30,seed:1222,ignite:.22,
     x:.46,y:.41,sway:0,radius:.42,density:1,gravity:.17,life:1.36,
-    ribbonWidth:1,glintSize:1,fireLight:1,grainSize:1,sky:'#282051',dusk:'#6665a8',
+    ribbonWidth:1,glintSize:1,fireLight:1,inkLight:1,grainSize:1,sky:'#282051',dusk:'#6665a8',
     mode:'radial',period:2,angle:-90,spread:360,
     ...styles[c.style||'dream-paper'],...tones(c.palette||'Candy Dream'),...c};
 }
@@ -43,19 +43,33 @@ function disk(g,x,y,r,col,ring=false){
   if(ring){g.lineWidth=r*.35;g.strokeStyle=col;g.stroke()}
   else {g.fillStyle=col;g.fill()}
 }
-// Emit at continuous times. Every particle has its own stable seed and remembers
-// the tip at birth, so sparks already in the air never follow a moving hand.
-function emit(g,t,c,w,h){
+function trailGradient(ctx,A,B,X,Y,ink,tip){
+  const grad=ctx.createLinearGradient(A,B,X,Y);
+  grad.addColorStop(0,ink+'00');
+  grad.addColorStop(.68,ink);
+  grad.addColorStop(1,tip);
+  return grad;
+}
+// Every particle remembers the tip at birth, so sparks in the air never follow a moving hand.
+function emit(g,light,t,c,w,h){
   const age=t-c.ignite;
-  if(age<0||!c.fireLight||!c.density)return;
+  if(age<0||!c.density)return;
   const origin=tip(t,c,w,h), pulse=c.mode==='burst',R=1000*c.radius;
-  const gain=Math.min(1,age*10)*c.fireLight;
+  const gain=Math.min(1,age*10);
   const heat=gain*(pulse?Math.exp(-4*(age%c.period)):.84+.08*Math.cos(t*26));
+  // Change pigment RGB only. Coverage follows the particle's lifetime.
+  const tone=hex=>c.inkLight===1?hex:'#'+hex.slice(1).match(/../g).map(pair=>
+    Math.min(255,Math.round(parseInt(pair,16)*c.inkLight)).toString(16).padStart(2,'0')).join('');
+  const colors=[c.sun,c.aqua,c.coral,c.violet,'#fffee3','#fff6cf'];
+  const pigments=colors.map(tone);
+  const strength=Math.min(2,Math.max(0,c.fireLight));
   const rate=195*c.density,batch=Math.max(1,Math.round(rate*1.1));
   const first=Math.max(0,Math.floor(pulse?(age-c.life-.24)/c.period:(age-c.life)*rate));
   const last=Math.floor(pulse?age/c.period:age*rate);
-  g.save();g.globalCompositeOperation='screen';
-  haze(g,...origin,R*.92,c.coral,Math.min(1,heat*.64));
+  g.save();light.save();
+  haze(light,...origin,R*.92,c.coral,heat*strength*.42);
+  haze(light,...origin,R*.39,c.sun,heat*strength*.47);
+  haze(light,...origin,R*.21,'#fff8cd',heat*strength*.5);
   for(let i=first*(pulse?batch:1);i<(last+1)*(pulse?batch:1);i++){
     const rnd=randomStream((c.seed^Math.imul(i+1,0x9e3779b9))>>>0);
     const birth=pulse?Math.floor(i/batch)*c.period+rnd()*.21:(i+rnd())/rate;
@@ -69,8 +83,8 @@ function emit(g,t,c,w,h){
       const k=p*(1.68-.68*p);
       return [x+dx*k+dy*bend*p*p,y+dy*k+(R*c.gravity-dx*bend)*p*p];
     }
-    const hue=rnd(),ink=hue<.29?c.sun:hue<.51?c.aqua:hue<.76?c.coral:c.violet;
-    const white=rnd()<.62?'#fffee3':c.sun;
+    const hue=rnd(),slot=hue<.29?0:hue<.51?1:hue<.76?2:3,highlight=rnd()<.62?4:0;
+    const ink=pigments[slot],white=pigments[highlight];
     const alpha=Math.min(1,gain*12*u,gain*3.6*(1-u));
     const [X,Y]=point(u);
     const size=.45+rnd()**2;
@@ -82,31 +96,48 @@ function emit(g,t,c,w,h){
       const angle=Math.atan2(Y-B,X-A);
       const nx=Math.sin(angle)*width/2,ny=-Math.cos(angle)*width/2;
       const [M,N]=point((p+u)/2),cx=2*M-(A+X)/2,cy=2*N-(B+Y)/2;
-      const grad=g.createLinearGradient(A,B,X,Y);
-      grad.addColorStop(0,ink+'00');grad.addColorStop(.68,ink);grad.addColorStop(1,white);
+      const grad=trailGradient(g,A,B,X,Y,ink,white);
       g.beginPath();g.moveTo(A,B);g.quadraticCurveTo(cx+nx,cy+ny,X+nx,Y+ny);
       g.lineTo(X-nx,Y-ny);g.quadraticCurveTo(cx-nx,cy-ny,A,B);
       g.fillStyle=grad;g.fill();
       if(type<.31){
         g.beginPath();g.moveTo(A,B);g.quadraticCurveTo(cx,cy,X,Y);
-        g.lineWidth=width*2.8;g.strokeStyle=grad;g.globalAlpha=alpha*.14;g.stroke();
+        light.beginPath();light.moveTo(A,B);light.quadraticCurveTo(cx,cy,X,Y);
+        light.lineWidth=width*2.8;
+        light.strokeStyle=trailGradient(light,A,B,X,Y,colors[slot],colors[highlight]);
+        light.globalAlpha=alpha*strength*.19;light.stroke();
         g.lineWidth=width*.16;g.strokeStyle=white;g.globalAlpha=alpha*.68*Math.min(1,p*12);g.stroke();
       }
+      g.globalAlpha=alpha;
       disk(g,X,Y,width*.49,white);
     }else if(type<.68){
       const r=22*c.glintSize*size*(.74+.26*Math.sin(i+u*16));
-      haze(g,X,Y,r*2.8,ink,.88);
+      light.globalAlpha=alpha;
+      haze(light,X,Y,r*2.8,colors[slot],.5*strength);
       star(g,X,Y,r,white,u*.85-.34);
     }else{
       disk(g,X,Y,4.3*size,white,type>.93);
     }
   }
   g.globalAlpha=Math.min(1,heat);
-  haze(g,...origin,R*.39,c.sun,.92);haze(g,...origin,R*.21,'#fff8cd',1);
-  star(g,...origin,R*(.12+.023*Math.sin(t*21)),'#ffffee',t*.32);
-  g.restore();
+  star(g,...origin,R*(.12+.023*Math.sin(t*21)),pigments[5],t*.32);
+  g.restore();light.restore();
+}
+function layer(){
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  return ({width,height},scale)=>{
+    if(canvas.width!==width||canvas.height!==height){
+      canvas.width=width;canvas.height=height;
+    }
+    ctx.resetTransform();
+    ctx.clearRect(0,0,width,height);
+    ctx.scale(scale,scale);
+    return ctx;
+  };
 }
 export function illustration(media){
+  const pigmentLayer=layer(),glowLayer=layer();
   return (g,t,c)=>{
     const scale=Math.min(c.width,c.height)/1000,w=c.width/scale,h=c.height/scale;
     g.scale(scale,scale);
@@ -117,8 +148,19 @@ export function illustration(media){
       if(c.scene==='sparkler')wand(g,tip(t,c,w,h),t,c);
       g.save();window.artwork?.behind?.(g,t,c,w,h,tip(t,c,w,h));g.restore();
     }
-    emit(g,t,c,w,h);
-    for(const [i,extra] of (c.extra||[]).entries())emit(g,t,{...c,seed:c.seed+1009*(i+1),...extra},w,h);
+    // All emitters share one bounded glow pass. Overlapping strokes never screen each other.
+    const ink=pigmentLayer(c,scale),light=glowLayer(c,scale);
+    emit(ink,light,t,c,w,h);
+    for(const [i,extra] of (c.extra||[]).entries())emit(ink,light,t,{...c,seed:c.seed+1009*(i+1),...extra},w,h);
+    g.save();
+    g.resetTransform();
+    g.globalCompositeOperation='screen';
+    g.globalAlpha=.72;
+    g.drawImage(light.canvas,0,0);
+    g.globalCompositeOperation='source-over';
+    g.globalAlpha=1;
+    g.drawImage(ink.canvas,0,0);
+    g.restore();
     if(media.front){
       if(c.transparent)g.globalCompositeOperation='destination-out';
       cover(g,media.front,w,h);
