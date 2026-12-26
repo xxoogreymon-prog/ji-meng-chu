@@ -23,7 +23,7 @@ async function pixel(page,x,y){
 try{
   for(const [name,i] of [['apple',195],['sparkler',40],['photo',60],['bloom',22],['meteor',32],['cup',392],['launch',70]]){
     const s=await openStudio(browser,'examples/'+name);
-    if(['apple','sparkler','launch'].includes(name))assert.equal(await s.page.inputValue('#coral'),'#ff94a8');
+    if(['apple','sparkler','launch','cup'].includes(name))assert.equal(await s.page.inputValue('#coral'),'#ff94a8');
     const a=await s.frame(i);
     assert.equal(a.equals(await s.frame(i+9)),false,name+' frozen');
     assert.ok(a.equals(await s.frame(i)),name+' time seek mismatch');
