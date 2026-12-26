@@ -7,3 +7,12 @@ node_modules/
 *.zip
 work/
 frames/
+.env
+.env.*
+*.log
+Thumbs.db
+# New projects and photo embeds belong outside the public examples.
+**/media.js
+!assets/media.js
+!examples/cup/media.js
+my-*/

@@ -1,21 +1,22 @@
 import {zipSync} from 'fflate';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {examples} from './examples.mjs';
-import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 
-// Only ship public templates, engine and docs. No working projects or exports.
-const files={};
-for(const file of ['SKILL.md','README.md','THIRD-PARTY.txt','.gitignore','package.json','package-lock.json']){
-  files['ji-meng-chu/'+file]=readFileSync(file);
-}
-for(const dir of ['src','scripts','assets','examples','agents','references','gallery']){
-  for(const item of readdirSync(dir,{recursive:true})){
-    const file=dir+'/'+item.replaceAll('\\','/');
-    if(!/\.(js|mjs|html|css|md|yaml|jpg)$/.test(file))continue;
-    if(dir==='examples'&&file!=='examples/cup/media.js'&&
-      !examples.some(name=>file==='examples/'+name+'/config.js'||file==='examples/'+name+'/index.html'))continue;
-    files['ji-meng-chu/'+file]=readFileSync(file);
-  }
-}
+// Explicit release manifest: never sweep local projects, exports or photo imports.
+const files=[
+  '.gitignore','LICENSE','README.md','README.en.md','SKILL.md','THIRD-PARTY.txt',
+  'package.json','package-lock.json','agents/openai.yaml',
+  'assets/index.html','assets/media.js','assets/studio.js','assets/style.css',
+  'references/art.md','references/render.md',
+  ...examples.flatMap(name=>['index.html','config.js'].map(file=>'examples/'+name+'/'+file)),
+  'examples/cup/media.js',
+  ...['apple','bloom','cup','launch','sparkler','studio'].map(name=>'gallery/'+name+'.jpg'),
+  ...['apple','sparkler','cup'].map(name=>'gallery/'+name+'.gif'),
+  ...['browser','build','create','examples','gallery','pack','previews','render','test'].map(name=>'scripts/'+name+'.mjs'),
+  ...['bloom','canvas','cup','export','fireworks','flyby','glints','harbor','launch','main','orbit','paint','scene','stars','toss'].map(name=>'src/'+name+'.js'),
+  'src/launches.mjs'
+];
+const bundle=Object.fromEntries(files.map(file=>['ji-meng-chu/'+file,readFileSync(file)]));
 const out=process.argv[2]||'ji-meng-chu.zip';
-writeFileSync(out,zipSync(files),{flag:'wx'});
-console.log(out,Object.keys(files).length+' files');
+writeFileSync(out,zipSync(bundle),{flag:'wx'});
+console.log(out,files.length+' files');

@@ -8,9 +8,12 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test.mjs",
+    "gallery": "node scripts/gallery.mjs && node scripts/previews.mjs",
+    "bundle": "node scripts/pack.mjs",
     "render": "node scripts/render.mjs"
   },
   "type": "module",
+  "license": "MIT",
   "name": "ji-meng-chu",
   "private": true
 }

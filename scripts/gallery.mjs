@@ -12,6 +12,9 @@ try{
       return c.toDataURL('image/jpeg',.93).split(',')[1];
     },i);
     writeFileSync('gallery/'+name+'.jpg',Buffer.from(jpg,'base64'));
+    if(name==='sparkler'){
+      await page.screenshot({path:'gallery/studio.jpg',quality:91});
+    }
     await page.close();
   }
 }finally{await browser.close()}

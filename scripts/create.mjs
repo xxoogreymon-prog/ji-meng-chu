@@ -1,6 +1,6 @@
 import {resolve,extname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {readFileSync,copyFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,copyFileSync,writeFileSync,mkdirSync,appendFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {examples} from './examples.mjs';
 
@@ -20,8 +20,11 @@ for(const [key,file] of Object.entries(values)){
 }
 mkdirSync(out);
 for(const item of ['index.html','studio.js','style.css'])copyFileSync(join(root,'assets',item),join(out,item));
-copyFileSync(join(root,'THIRD-PARTY.txt'),join(out,'THIRD-PARTY.txt'));
+for(const item of ['LICENSE','THIRD-PARTY.txt'])copyFileSync(join(root,item),join(out,item));
 copyFileSync(join(root,'examples',name,'config.js'),join(out,'config.js'));
-if(name==='cup')copyFileSync(join(root,'examples/cup/media.js'),join(out,'media.js'));
-else writeFileSync(join(out,'media.js'),'window.DREAM_MEDIA = '+JSON.stringify(media)+';\n');
+if(name==='cup'){
+  copyFileSync(join(root,'examples/cup/media.js'),join(out,'media.js'));
+  appendFileSync(join(out,'THIRD-PARTY.txt'),
+    '\nCup photograph\nThe photo embedded in media.js is excluded from the MIT software license.\n');
+}else writeFileSync(join(out,'media.js'),'window.DREAM_MEDIA = '+JSON.stringify(media)+';\n');
 console.log(join(out,'index.html'));
