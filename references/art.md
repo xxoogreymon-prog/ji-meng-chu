@@ -20,13 +20,36 @@
 | background | 指定纯色替换海湾。删除该字段恢复海湾，sky 和 dusk 控制天顶和远空。照片优先于纯色 |
 | x / y | 0–1，相对画幅宽高。sway 为摇摆强度，静物设 0 |
 | radius / density / fireLight | 半径按短边比例计，常用 .2–.45。密度 0–3，强度 0–2 |
-| mode / ignite / life | radial 持续发射，burst 周期绽放。ignite 为起始秒，life 为最长飞行秒数 |
-| period | burst 的重复间隔，至少 .3 秒。单次绽放设为片长以上 |
+| mode / ignite / life | radial 持续发射，burst 就地绽放，launch 先升空再炸开。ignite 为起始秒，life 为炸开后粒子的最长飞行秒数 |
+| period | burst 的重复间隔或 launch 的轮次间隔，至少 .3 秒。单次绽放设为片长以上 |
 | angle / spread / gravity | 正右 0°，向上 -90°。发散角 360° 为整圆，90° 可做喷泉。gravity 为末端相对半径的下坠量 |
 | ribbonWidth / glintSize | 色带宽度与星芒尺寸倍率 |
 | extra | 额外发射源数组，继承主参数并可逐项覆盖，如 [{x:.73,y:.6,ignite:1.3,density:.34,sun:'#ffcbd0'}] |
 
 复制配置后，展开的颜色、颗粒、纸纹和柔光会优先于 palette 和 style。想切换整套预设可以点击网页按钮，或删掉对应展开字段。
+
+### 升空编排
+
+[海湾升空](../examples/launch/config.js) 与 [杯中花火](../examples/cup/config.js) 共用同一条轨迹和绽放算法。先在照片里找出起点，再给空中花心留出半径和下坠空间。以下配置让两颗烟花从同一处相隔 0.4 秒升起。
+
+```js
+window.DREAM = {
+  scene:'photo', mode:'launch', style:'photo-blend', palette:'Sakura',
+  width:1080, height:1440, duration:5, fps:30, seed:325,
+  launchX:.5, launchY:.76, x:.5, y:.27, radius:.22,
+  ignite:.42, rise:1, trail:1.1, life:1.8, period:2.5,
+  shots:[
+    {offset:[-.18,.04], hue:'coral'},
+    {delay:.4, offset:[.18,0], size:.84, hue:'aqua'}
+  ]
+};
+```
+
+- launchX、launchY 是起点，x、y 是空中花心，单位为画幅比例。普通拖动调花心，按 Shift 拖动调起点。track 和 sway 在发射时采样起点，离弦后轨迹独立。用 window.artwork 绘制手持物时，回调的最后一个参数是当前起点。
+- rise 控制升空秒数，trail 控制光尾长度和碎星，设为 0 可关闭飞行尾迹。每发到达后绽放外圈，0.19 秒后再开内圈。发射前约 0.19 秒有预亮。为完整收尾，建议片长至少留到最后一次炸开后 life × lifeScale + 0.4 秒。
+- 省略 shots 时从 ignite 开始每隔 period 秒发射。只放一次写 `shots:[{}]`。指定数组时只放列出的各发。每发时间为 ignite + round × period + delay，round 从 0 起，delay 单位为秒。可用 from:[x,y] 固定该发起点，用 offset:[dx,dy] 相对主花心错开位置。固定起点不随拖动改变。
+- size、riseScale、lifeScale 分别乘以半径、上升时长和粒子寿命，默认 1。hue 取 sun、aqua、coral、violet，影响上升尾迹与内圈。已有平面作品也能在 extra 中添加 `{mode:'launch', launchX:.4, launchY:.7, x:.5, y:.26, shots:[{}]}`。
+- [杯中花火](../gallery/cup.jpg) 的三轮分别为单发、双发、三发。杯面反光和涟漪由 src/cup.js 根据同一份发射表计算。换照片时使用 launch 模板，按新照片设置坐标和遮挡，避免沿用杯口轮廓。
 
 ### 跟随自定义物体
 

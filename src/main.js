@@ -14,12 +14,25 @@ if(!window.offlineRender){
 }
 for(const k of Object.keys(overrides))if(base[k]===overrides[k])delete overrides[k];
 const c={...base,...overrides};
+const launch=c.mode==='launch',cup=c.scene==='cup';
+if(cup){
+  document.title='寄梦处 · 杯中花火';
+  document.querySelector('h1').textContent='杯中花火';
+}
 const canvas=document.querySelector('canvas');
 const total=Math.round(c.duration*c.fps);
 if(![c.width,c.height,total,c.fps].every(n=>Number.isSafeInteger(n)&&n>0))
   throw Error('Use positive integer width, height and fps, and at least one frame');
 if(apple&&(c.rays<1||c.rays>MAX_RAYS||!(c.interval>0)))throw Error('Invalid apple launch settings');
 for(const emitter of [c,...(c.extra||[]).map(e=>({...c,...e}))]){
+  if(emitter.mode==='launch'){
+    if(!(emitter.rise>0)||!(emitter.trail>=0))throw Error('Use positive rise and nonnegative trail');
+    for(const shot of emitter.shots??[]){
+      if(!((shot.riseScale??1)>0&&(shot.lifeScale??1)>0&&(shot.size??1)>0))
+        throw Error('Use positive shot size, riseScale and lifeScale');
+      if(shot.hue&&!['sun','coral','aqua','violet'].includes(shot.hue))throw Error('Unknown launch hue');
+    }
+  }
   if(!apple&&(!(emitter.period>=.3)||!(emitter.life>0)||!(emitter.density>=0&&emitter.density<=3)))
     throw Error('Use period >= 0.3, positive life and density from 0 to 3');
 }
@@ -74,7 +87,12 @@ function play(state,reset=false){
   }
 }
 const frameAt=t=>Math.min(total-1,Math.max(0,Math.round(t*c.fps)));
-const peak=()=>frameAt(!apple?c.ignite+(c.mode==='burst'?.57:.91)*c.life:Math.max(orbitStart(c)+c.pushTime,c.ignite+c.interval*.73+.16*c.flowTime));
+function peak(){
+  if(apple)return frameAt(Math.max(orbitStart(c)+c.pushTime,c.ignite+c.interval*.73+.16*c.flowTime));
+  if(!launch)return frameAt(c.ignite+(c.mode==='burst'?.57:.91)*c.life);
+  const shot=c.shots?.[0]??{};
+  return frameAt(c.ignite+(shot.round??0)*c.period+(shot.delay??0)+c.rise*(shot.riseScale??1)+.46*c.life*(shot.lifeScale??1));
+}
 $('restart').onclick=$('shot1').onclick=()=>play(true,true);
 $('shot2').onclick=$('orbitPlay').onclick=()=>{
   play(false);draw(frameAt(apple?orbitStart(c):c.ignite));play(true);
@@ -217,21 +235,33 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null};
 }else{
-  $('shot1').textContent='01　序幕';$('shot2').textContent='02　点火';
+  $('shot1').textContent=cup?'01　水面':'01　序幕';
+  $('shot2').textContent=launch?'02　升空':'02　点火';
+  $('shot2').title='从点火时刻播放';
   $('orbitPlay').lastChild.textContent='从点火播放';
-  document.querySelector('.dragNote').textContent='点击或拖动画布定位花心';
-  sliders('fire','发射源',[
+  const movableSource=launch&&!c.shots?.every(s=>s.from);
+  document.querySelector('.dragNote').textContent=!launch?'点击或拖动画布定位花心':
+    cup?'拖动调整炸开位置，起点固定在水面':movableSource?'拖动设置炸开位置，按 Shift 拖动设置起点':'拖动调整整组烟花的炸开位置';
+  if(movableSource)sliders('fire','升空起点',[
+    ['launchX','起点左右',0,1,.001,''],['launchY','起点上下',0,1,.001,'']
+  ]);
+  sliders('fire',launch?'空中绽放':'发射源',[
     ['x','左右位置',0,1,.001,''],['y','上下位置',0,1,.001,''],
     ['radius','半径',.02,1.3,.01,'×'],['density','密度',0,3,.01,'×'],
     ['ribbonWidth','色带宽度',.1,4,.01,'×'],['glintSize','星芒大小',.1,3,.01,'×']
   ]);
+  if(launch)sliders('motion',cup?'杯中升起':'升空与拖尾',[
+    ['rise','上升时长',.2,4,.01,'s'],['trail','光尾长度',0,2,.01,'×'],
+    ...(cup?[['ripple','涟漪强度',0,2,.01,'×']]:[])
+  ]);
   sliders('motion','流动与节奏',[
     ['ignite','点火时刻',0,c.duration,.01,'s'],['life','流动时长',.2,5,.01,'s'],
-    ['sway','摇摆幅度',0,3,.01,'×'],['gravity','下坠',-1,2,.01,'×'],
+    ...(!launch||movableSource?[['sway','摇摆幅度',0,3,.01,'×']]:[]),['gravity','下坠',-1,2,.01,'×'],
     ['angle','方向',-180,180,1,'°'],['spread','角度范围',1,360,1,'°'],
-    ...(c.mode==='burst'?[['period','绽放间隔',.3,6,.01,'s']]:[])
+    ...(c.mode==='burst'||launch?[['period',launch?'轮次间隔':'绽放间隔',.3,Math.max(6,c.duration),.01,'s']]:[])
   ]);
   sliders('look','插画质感',[
+    ...(cup?[['twilight','暮色强度',0,.85,.01,'×']]:[]),
     ['grain','颗粒强度',0,2,.01,'×'],['grainSize','颗粒大小',1,5,.1,'px'],
     ['fiber','纸纹强度',0,2,.01,'×'],['glow','柔光强度',0,1.8,.01,'×']
   ]);
@@ -240,9 +270,10 @@ canvas.onlostpointercapture=()=>{drag=null};
     const box=canvas.getBoundingClientRect();
     const clip=n=>Math.round(1000*Math.min(1,Math.max(0,n)))/1000;
     const scale=Math.min(c.width,c.height)/1000;
-    const [dx,dy]=tip(frame/c.fps,{...c,x:0,y:0},c.width/scale,c.height/scale);
-    change('x',clip((e.clientX-box.left)/box.width-dx*scale/c.width));
-    change('y',clip((e.clientY-box.top)/box.height-dy*scale/c.height));
+    const source=movableSource&&e.shiftKey;
+    const [dx,dy]=launch&&!source?[0,0]:tip(frame/c.fps,{...c,x:0,y:0},c.width/scale,c.height/scale);
+    change(source?'launchX':'x',clip((e.clientX-box.left)/box.width-dx*scale/c.width));
+    change(source?'launchY':'y',clip((e.clientY-box.top)/box.height-dy*scale/c.height));
     bindings.forEach(sync=>sync());
   };
   canvas.onpointerdown=e=>{
@@ -250,7 +281,7 @@ canvas.onlostpointercapture=()=>{drag=null};
     play(false);canvas.setPointerCapture(e.pointerId);position(e);
   };
   canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))position(e)};
-  if(c.scene==='photo'){
+  if(c.scene==='photo'||c.scene==='launch'){
     const input=document.createElement('input');
     input.type='file';input.accept='image/jpeg,image/png,image/webp';
     const note=document.createElement('div');note.className='dragNote';

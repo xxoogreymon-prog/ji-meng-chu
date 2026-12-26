@@ -1,4 +1,6 @@
 import {harbor,wand,star,haze,randomStream} from './harbor';
+import {launchPlan,drawLaunch} from './launch';
+import {cupBackdrop} from './cup';
 export const palettes={
   'Candy Dream':['#fff2ac','#76d9df','#ff5273','#b3abff'],
   Moonlight:['#fff8e2','#b9f4ff','#95b2ff','#d5baff'],
@@ -21,6 +23,7 @@ export function defaults(c){
     x:.46,y:.41,sway:0,radius:.42,density:1,gravity:.17,life:1.36,
     ribbonWidth:1,glintSize:1,fireLight:1,inkLight:1,grainSize:1,sky:'#282051',dusk:'#6665a8',
     mode:'radial',period:2,angle:-90,spread:360,
+    launchX:.5,launchY:.78,rise:1,trail:1,
     ...styles[c.style||'dream-paper'],...tones(c.palette||'Candy Dream'),...c};
 }
 
@@ -37,6 +40,9 @@ export function tip(t,c,w,h){
     x+=a[1]+u*(b[1]-a[1]); y+=a[2]+u*(b[2]-a[2]);
   }
   return [x*w+29*c.sway*Math.sin(t*1.6),y*h+15*c.sway*Math.sin(t*2.2)];
+}
+function anchor(t,c,w,h){
+  return c.mode==='launch'?tip(t,{...c,x:c.launchX,y:c.launchY},w,h):tip(t,c,w,h);
 }
 function disk(g,x,y,r,col,ring=false){
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);
@@ -145,13 +151,19 @@ export function illustration(media){
       if(media.photo)cover(g,media.photo,w,h);
       else if(c.background){g.fillStyle=c.background;g.fillRect(0,0,w,h)}
       else harbor(g,t,c,w,h);
-      if(c.scene==='sparkler')wand(g,tip(t,c,w,h),t,c);
-      g.save();window.artwork?.behind?.(g,t,c,w,h,tip(t,c,w,h));g.restore();
+      if(c.scene==='sparkler')wand(g,anchor(t,c,w,h),t,c);
+      g.save();window.artwork?.behind?.(g,t,c,w,h,anchor(t,c,w,h));g.restore();
     }
     // All emitters share one bounded glow pass. Overlapping strokes never screen each other.
     const ink=pigmentLayer(c,scale),light=glowLayer(c,scale);
-    emit(ink,light,t,c,w,h);
-    for(const [i,extra] of (c.extra||[]).entries())emit(ink,light,t,{...c,seed:c.seed+1009*(i+1),...extra},w,h);
+    function drawEmitter(settings){
+      if(settings.mode!=='launch')return emit(ink,light,t,settings,w,h);
+      const shots=launchPlan(settings,w,h,t,start=>anchor(start,settings,w,h));
+      if(settings===c&&c.scene==='cup'&&!c.transparent)cupBackdrop(g,t,c,w,h,shots);
+      drawLaunch(ink,light,t,settings,w,h,shots,emit);
+    }
+    drawEmitter(c);
+    for(const [i,extra] of (c.extra||[]).entries())drawEmitter({...c,seed:c.seed+1009*(i+1),...extra});
     g.save();
     g.resetTransform();
     g.globalCompositeOperation='screen';
@@ -165,6 +177,6 @@ export function illustration(media){
       if(c.transparent)g.globalCompositeOperation='destination-out';
       cover(g,media.front,w,h);
     }
-    if(!c.transparent)window.artwork?.front?.(g,t,c,w,h,tip(t,c,w,h));
+    if(!c.transparent)window.artwork?.front?.(g,t,c,w,h,anchor(t,c,w,h));
   };
 }

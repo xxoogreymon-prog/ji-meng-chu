@@ -21,12 +21,48 @@ async function pixel(page,x,y){
   },[x,y]);
 }
 try{
-  for(const [name,i] of [['apple',195],['sparkler',40],['photo',60],['bloom',22],['meteor',32]]){
+  for(const [name,i] of [['apple',195],['sparkler',40],['photo',60],['bloom',22],['meteor',32],['cup',392],['launch',70]]){
     const s=await openStudio(browser,'examples/'+name);
     const a=await s.frame(i);
     assert.equal(a.equals(await s.frame(i+9)),false,name+' frozen');
     assert.ok(a.equals(await s.frame(i)),name+' time seek mismatch');
     if(name==='apple')assert.deepEqual([s.width,s.height,s.total,s.fps],[1242,1660,900,60]);
+    if(name==='cup'){
+      assert.deepEqual([s.width,s.height,s.total,s.fps],[1080,1440,504,60]);
+      assert.ok((await s.frame(0)).equals(await s.frame(503)));
+      const project=join(root,'cup');
+      execFileSync(process.execPath,['scripts/create.mjs','cup',project]);
+      const copy=await openStudio(browser,project);
+      for(const f of [25,48,129,244,392])assert.ok((await copy.frame(f)).equals(await s.frame(f)));
+      await copy.page.close();
+    }
+    if(name==='launch'){
+      const canvas=s.page.locator('canvas');
+      const xy=async()=>s.page.evaluate(()=>['launchX','launchY','x','y'].map(id=>document.getElementById(id).value));
+      const before=await xy();
+      await canvas.click({position:{x:170,y:260},modifiers:['Shift']});
+      const moved=await xy();
+      assert.deepEqual(moved.slice(2),before.slice(2));
+      assert.notDeepEqual(moved.slice(0,2),before.slice(0,2));
+      await canvas.click({position:{x:125,y:125}});
+      assert.deepEqual((await xy()).slice(0,2),moved.slice(0,2));
+      assert.notDeepEqual((await xy()).slice(2),before.slice(2));
+      const project=join(root,'launch');
+      execFileSync(process.execPath,['scripts/create.mjs','launch',project,'--photo',join(root,'background.png')]);
+      const copy=await openStudio(browser,project);
+      assert.ok(!(await copy.frame(70)).equals(a));
+      assert.equal(await copy.page.evaluate(()=>DREAM.style),'photo-blend');
+      await copy.page.close();
+      const shot=await openStudio(browser,project,true);
+      await shot.frame(0);
+      assert.equal((await pixel(shot.page,414,922))[3],0);
+      await shot.frame(12);
+      assert.ok((await pixel(shot.page,412,905))[3]>50);
+      await shot.frame(47);
+      assert.ok((await pixel(shot.page,387,426))[3]>100);
+      assert.equal((await pixel(shot.page,5,5))[3],0);
+      await shot.page.close();
+    }
     if(name==='sparkler'){
       const canvas=s.page.locator('canvas');
       await canvas.click({position:{x:80,y:100}});

@@ -1,6 +1,6 @@
 ---
 name: ji-meng-chu
-description: 用「寄梦处」创作可调参的梦幻烟花动画、照片烟花合成、烟花棒、曲面流光和透明烟花素材，输出 HTML、PNG 序列、MP4 或 ProRes MOV。Use for illustrated fireworks animation, sparklers, animated photo overlays and transparent spark effects.
+description: 用「寄梦处」创作可调参的梦幻烟花动画、照片烟花合成、杯中花火、从物体升空再炸开的烟花、烟花棒、曲面流光和透明烟花素材，输出 HTML、PNG 序列、MP4 或 ProRes MOV。Use for illustrated fireworks, rising rockets with timed aerial bursts, sparklers and photo overlays.
 ---
 
 # 寄梦处
@@ -20,6 +20,8 @@ node scripts/create.mjs sparkler "PROJECT"
 - sparkler 是带丝带的移动烟花棒与暮色海湾。适合从零创作。
 - bloom 是深色背景上的错时绽放。可改成持续放射，或接入自己的物体、路径与多发射点。
 - meteor 是一颗自绘的星星，沿弧线飞行并拖出粉色尾焰。参考其中的 track 和 window.artwork 实现新物体。
+- cup 是 [《杯中花火》](examples/cup/config.js) 照片合成示例。直接创建可复现原图上的三轮六发、水面反光、涟漪和暮色。水面轮廓只匹配随附的杯子照片。
+- launch 用于从物体升起、拖尾、再在空中炸开的烟花。新照片用 `node scripts/create.mjs launch "PROJECT" --photo "IMAGE.jpg"`。无照片时默认用海湾夜景。按 [升空编排](references/art.md#升空编排) 分别定位起点和花心，设定发射时间和上升时长。要在现有平面场景中复用，设置 `mode:'launch'`。
 - photo 用 `node scripts/create.mjs photo "PROJECT" --photo "IMAGE.jpg"` 内嵌本地照片。可追加 `--front "CUTOUT.png"` 使手、花瓣等前景遮挡烟花。无素材时提供可选图模板，明确海湾是占位图。
 - apple 是平安果的正交 3D 镜头与曲面烟花。保留模板完整参数。其他三维形状需要适配曲面，见 [创作参考](references/art.md)。
 
@@ -27,7 +29,7 @@ node scripts/create.mjs sparkler "PROJECT"
 
 ## 看效果与交付
 
-双击作品 index.html 可实时调参。检查点火前、最亮帧和结尾，尤其注意过曝、脱离发射源和遮挡错误。固定 seed，在相同帧率下比较同一帧。浏览器手调需用「复制配置」写回 config.js 才影响命令行。
+双击作品 index.html 可实时调参。检查点火前、最亮帧和结尾，尤其注意过曝、脱离发射源和遮挡错误。升空模式还要在飞行中段和抵达时检查尾迹是否与花心衔接。固定 seed，在相同帧率下比较同一帧。浏览器手调需用「复制配置」写回 config.js 才影响命令行。
 
 需要自动出图或视频时读 [渲染说明](references/render.md)。先用 still 在实际帧号检查，再按用户指定尺寸、时长和格式合成。示例命令如下。
 

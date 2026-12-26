@@ -1,4 +1,5 @@
 import {zipSync} from 'fflate';
+import {examples} from './examples.mjs';
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 
 // Only ship public templates, engine and docs. No working projects or exports.
@@ -10,7 +11,8 @@ for(const dir of ['src','scripts','assets','examples','agents','references','gal
   for(const item of readdirSync(dir,{recursive:true})){
     const file=dir+'/'+item.replaceAll('\\','/');
     if(!/\.(js|mjs|html|css|md|yaml|jpg)$/.test(file))continue;
-    if(dir==='examples'&&!/^examples\/(apple|photo|sparkler|bloom|meteor)\/(config.js|index.html)$/.test(file))continue;
+    if(dir==='examples'&&file!=='examples/cup/media.js'&&
+      !examples.some(name=>file==='examples/'+name+'/config.js'||file==='examples/'+name+'/index.html'))continue;
     files['ji-meng-chu/'+file]=readFileSync(file);
   }
 }

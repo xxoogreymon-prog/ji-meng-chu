@@ -2,7 +2,7 @@ import {writeFileSync} from 'node:fs';
 import {launch,openStudio} from './browser.mjs';
 const browser=await launch();
 try{
-  for(const [name,i] of [['apple',195],['sparkler',29],['bloom',41]]){
+  for(const [name,i] of [['apple',195],['sparkler',29],['bloom',41],['cup',392],['launch',70]]){
     const {page}=await openStudio(browser,'examples/'+name);
     const jpg=await page.evaluate(i=>{
       studio.draw(i);

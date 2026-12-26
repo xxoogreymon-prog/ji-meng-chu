@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>寄梦处 · 烟花工坊</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8Q6 2.9 7.7 4l12 7q1.7 1 0 2l-12 7Q6 21.1 6 19.2Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="start" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
+  <symbol id="loop" viewBox="0 0 24 24"><path d="M20 12V9q0-3-3-3H4m4-4L4 6l4 4M4 12v3q0 3 3 3h13m-4-4 4 4-4 4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.25 8.25 0 1 1 .85 6M4 4v6h6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="still" viewBox="0 0 24 24"><path d="M3 7h5l1-3h6l1 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+</svg>
+<header>
+  <svg viewBox="0 0 36 38" class="mark" aria-hidden="true">
+    <path fill="#ffadc3" d="M15 3Q16 20 31 21Q16 22 15 37Q14 22 0 21Q14 20 15 3"/>
+    <path fill="#fff1ad" d="M29 0Q29 7 36 8Q29 9 29 16Q28 9 22 8Q28 7 29 0"/>
+  </svg>
+  <h1>寄梦处</h1><span class="divider"></span><span class="shot"><button id="shot1" title="从头播放">01　抛入</button><i>/</i><button id="shot2" title="从镜头转动处播放">02　烟花</button></span>
+  <div class="tools">
+    <span id="status"></span>
+    <button id="resetAll"><svg><use href="#reset"/></svg>重置</button>
+    <button id="copyConfig" title="复制当前参数，可直接粘贴到 config.js"><svg><use href="#copy"/></svg><span aria-live="polite">复制配置</span></button>
+  </div>
+</header>
+<main>
+  <section id="stage">
+    <div id="viewport"><div id="frame"><canvas aria-label="烟花动画预览"></canvas><div id="error" hidden></div></div></div>
+    <div id="transport">
+      <button id="restart" title="从头播放 (Home)" aria-label="从头播放"><svg><use href="#start"/></svg></button>
+      <button id="toggle" title="播放或暂停 (空格)" aria-label="播放或暂停"><svg><use href="#play"/></svg></button>
+      <span id="clock"></span>
+      <input id="time" type="range" value="0" min="0" step="1" aria-label="逐帧预览">
+      <span id="count"></span>
+      <button id="repeat" aria-label="循环播放" aria-pressed="false" title="循环播放"><svg><use href="#loop"/></svg></button>
+    </div>
+  </section>
+  <aside>
+    <nav><button data-tab="motion">运动</button><button data-tab="look">画风</button><button class="active" data-tab="fire">烟花</button></nav>
+    <div id="params"><div id="motion" hidden></div><div id="look" hidden></div><div id="fire"><div class="jump"><button id="orbitPlay"><svg><use href="#play"/></svg>从转镜播放</button><button id="burstStill">定位到烟花</button></div><div class="dragNote">推近后可直接拖动画布调整构图</div></div></div>
+    <footer>
+      <div class="spec"><span id="dimensions"></span><span id="fps"></span><span id="length"></span></div>
+      <div class="buttons">
+        <button id="png" title="下载当前帧 PNG"><svg><use href="#still"/></svg>单帧</button>
+        <button id="zip"><svg><use href="#down"/></svg><span>导出 PNG 序列</span></button>
+      </div>
+      <div id="result" role="status" hidden></div>
+    </footer>
+  </aside>
+</main>
+<dialog id="copyDialog" aria-labelledby="copyTitle">
+  <h2 id="copyTitle">复制 config.js</h2>
+  <p>浏览器未能自动复制。配置已全选，按 Ctrl+C 复制即可。</p>
+  <textarea id="configText" aria-label="当前配置" readonly spellcheck="false"></textarea>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
+<script src="media.js"></script>
+<script src="config.js"></script>
+<script src="../../assets/studio.js"></script>
+</body>
+</html>
