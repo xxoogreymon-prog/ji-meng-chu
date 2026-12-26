@@ -2,7 +2,7 @@ import {harbor,wand,star,haze,randomStream} from './harbor';
 import {launchPlan,drawLaunch} from './launch';
 import {cupBackdrop} from './cup';
 export const palettes={
-  'Candy Dream':['#fff2ac','#76d9df','#ff5273','#b3abff'],
+  'Candy Dream':['#fff2ac','#76d9df','#ff94a8','#b3abff'],
   Moonlight:['#fff8e2','#b9f4ff','#95b2ff','#d5baff'],
   Champagne:['#fff6ce','#ffda95','#ff9356','#ffc8b3'],
   Sakura:['#fff0af','#fff5e1','#ff7ea0','#ffb3da'],

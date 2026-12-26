@@ -35,7 +35,7 @@ window.DREAM = {
   "ringRatio": 0.21,
   "sun": "#fff2ac",
   "aqua": "#76d9df",
-  "coral": "#ff5273",
+  "coral": "#ff94a8",
   "violet": "#b3abff",
   "seed": 1222,
   "rise": 1,

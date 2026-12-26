@@ -15,7 +15,7 @@
 | width / height / fps / duration / seed | 像素、正整数帧率、秒数和整数随机种子。竖屏可用 1080 × 1920 |
 | style | dream-paper 使用原版颗粒和纸纹。soft-glow 柔和干净。photo-blend 降低全局柔光，避免抹去照片细节 |
 | grain / fiber / glow / grainSize | 覆盖画布预设。前三项通常 0–1.5，粒径 1–5 像素。照片完全不做全局处理时将前三项设为 0 |
-| palette | Candy Dream 是奶黄、湖蓝、珊瑚、藤紫。Moonlight 偏冷，Champagne 偏金，Sakura 偏粉，Aurora 偏薄荷蓝 |
+| palette | Candy Dream 是奶黄、湖蓝、珊瑚粉（#FF94A8）、藤紫。Moonlight 偏冷，Champagne 偏金，Sakura 偏粉，Aurora 偏薄荷蓝 |
 | sun / aqua / coral / violet | 依次覆盖四个槽位，用 #rrggbb。主笔触抽取比例约 29%、22%、25%、24%，中心与星芒额外偏向 sun 和奶白 |
 | background | 指定纯色替换海湾。删除该字段恢复海湾，sky 和 dusk 控制天顶和远空。照片优先于纯色 |
 | x / y | 0–1，相对画幅宽高。sway 为摇摆强度，静物设 0 |
